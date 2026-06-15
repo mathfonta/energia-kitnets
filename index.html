@@ -1,0 +1,1352 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<meta name="theme-color" content="#2E7D32">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Energia Kitnets">
+<title>Energia das Kitnets</title>
+<link href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;700;800;900&family=Nunito+Sans:wght@400;600&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --verde: #2E7D32;
+    --verde-claro: #4CAF50;
+    --verde-bg: #E8F5E9;
+    --amarelo: #F57F17;
+    --amarelo-bg: #FFF8E1;
+    --azul: #1565C0;
+    --azul-bg: #E3F2FD;
+    --vermelho: #C62828;
+    --cinza: #546E7A;
+    --cinza-claro: #ECEFF1;
+    --texto: #1A237E;
+    --fundo: #F0F4F8;
+    --sombra: 0 4px 20px rgba(0,0,0,0.10);
+    --raio: 20px;
+    --raio-btn: 50px;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: 'Nunito Sans', sans-serif; background: var(--fundo); min-height: 100vh; color: var(--texto); font-size: 18px; }
+
+  .tela { display: none; flex-direction: column; min-height: 100vh; padding: 0 0 100px 0; animation: fadeIn 0.3s ease; }
+  .tela.ativa { display: flex; }
+  @keyframes fadeIn { from { opacity:0; transform:translateY(10px); } to { opacity:1; transform:translateY(0); } }
+
+  .header { background: linear-gradient(135deg, var(--verde) 0%, #1B5E20 100%); color: white; padding: 20px 20px 18px; text-align: center; position: relative; }
+  .header h1 { font-family:'Nunito',sans-serif; font-size:24px; font-weight:900; }
+  .header .sub { font-size:14px; opacity:.85; margin-top:3px; }
+  .header .ico { font-size:34px; margin-bottom:6px; }
+  .btn-voltar { position:absolute; left:14px; top:50%; transform:translateY(-50%); background:rgba(255,255,255,.2); border:none; color:white; width:44px; height:44px; border-radius:50%; font-size:22px; cursor:pointer; display:flex; align-items:center; justify-content:center; }
+
+  .conteudo { padding: 18px 16px; flex:1; }
+
+  .btn { display:block; width:100%; padding:18px 24px; border:none; border-radius:var(--raio-btn); font-family:'Nunito',sans-serif; font-size:20px; font-weight:800; cursor:pointer; text-align:center; transition:all .2s; margin-bottom:12px; }
+  .btn:active { transform:scale(.97); }
+  .btn-verde   { background:var(--verde-claro); color:white; box-shadow:0 4px 15px rgba(76,175,80,.4); }
+  .btn-azul    { background:var(--azul); color:white; box-shadow:0 4px 15px rgba(21,101,192,.4); }
+  .btn-amarelo { background:var(--amarelo); color:white; box-shadow:0 4px 15px rgba(245,127,23,.4); }
+  .btn-cinza   { background:var(--cinza-claro); color:var(--cinza); font-size:17px; }
+  .btn-branco  { background:white; color:var(--verde); border:3px solid var(--verde-claro); }
+  .btn-sm      { padding:13px 20px; font-size:17px; }
+
+  /* ESCOLHA MODO */
+  .modo-escolha { display:grid; grid-template-columns:1fr 1fr; gap:12px; margin-bottom:16px; }
+  .modo-card {
+    background:white; border-radius:var(--raio); padding:20px 14px; text-align:center;
+    cursor:pointer; box-shadow:var(--sombra); border:3px solid transparent; transition:all .2s;
+  }
+  .modo-card:active { transform:scale(.97); }
+  .modo-card.ativo { border-color:var(--verde-claro); background:var(--verde-bg); }
+  .modo-card .modo-ico { font-size:40px; display:block; margin-bottom:8px; }
+  .modo-card .modo-titulo { font-family:'Nunito',sans-serif; font-size:17px; font-weight:800; color:var(--texto); }
+  .modo-card .modo-sub { font-size:13px; color:var(--cinza); margin-top:4px; }
+
+  .card { background:white; border-radius:var(--raio); padding:18px; margin-bottom:14px; box-shadow:var(--sombra); }
+  .card-titulo { font-family:'Nunito',sans-serif; font-size:19px; font-weight:800; color:var(--verde); margin-bottom:12px; }
+
+  .campo-label { font-size:16px; font-weight:600; color:var(--cinza); margin-bottom:6px; display:block; }
+  .campo-input { width:100%; padding:15px 16px; border:2px solid #CFD8DC; border-radius:14px; font-size:24px; font-family:'Nunito',sans-serif; font-weight:700; color:var(--texto); background:white; transition:border-color .2s; -webkit-appearance:none; }
+  .campo-input:focus { outline:none; border-color:var(--verde-claro); }
+  .campo-input::placeholder { color:#B0BEC5; font-weight:400; font-size:18px; }
+  .campo-input:disabled { background:var(--cinza-claro); color:#90A4AE; }
+  .campo-ant { font-size:14px; color:#90A4AE; margin-top:4px; }
+  .campo-grupo { margin-bottom:14px; }
+
+  .mes-box { background:var(--verde-bg); border-radius:var(--raio); padding:16px 20px; text-align:center; margin-bottom:20px; }
+  .mes-box span { font-size:14px; color:var(--verde); font-weight:600; }
+  .mes-box strong { display:block; font-family:'Nunito',sans-serif; font-size:28px; font-weight:900; color:var(--verde); }
+
+  .upload-area { border:3px dashed var(--verde-claro); border-radius:var(--raio); padding:28px 20px; text-align:center; cursor:pointer; background:var(--verde-bg); margin-bottom:14px; }
+  .upload-ico { font-size:56px; display:block; margin-bottom:10px; }
+  .upload-titulo { font-family:'Nunito',sans-serif; font-size:22px; font-weight:800; color:var(--verde); }
+  .upload-sub { font-size:15px; color:var(--cinza); margin-top:4px; }
+  .preview-img { width:100%; border-radius:14px; margin-bottom:12px; max-height:260px; object-fit:cover; }
+
+  .loading-box { text-align:center; padding:36px 20px; background:white; border-radius:var(--raio); box-shadow:var(--sombra); }
+  .spinner { width:56px; height:56px; border:6px solid var(--verde-bg); border-top-color:var(--verde-claro); border-radius:50%; animation:spin .9s linear infinite; margin:0 auto 18px; }
+  @keyframes spin { to { transform:rotate(360deg); } }
+  .loading-txt { font-family:'Nunito',sans-serif; font-size:20px; font-weight:700; color:var(--verde); }
+  .loading-sub { font-size:15px; color:var(--cinza); margin-top:5px; }
+
+  /* PAINEL MODO */
+  .painel { display:none; }
+  .painel.ativo { display:block; }
+
+  /* SEPARADOR */
+  .ou-separador { text-align:center; margin:6px 0 18px; color:var(--cinza); font-size:15px; font-weight:600; position:relative; }
+  .ou-separador::before, .ou-separador::after { content:''; position:absolute; top:50%; width:38%; height:1px; background:#CFD8DC; }
+  .ou-separador::before { left:0; }
+  .ou-separador::after { right:0; }
+
+  /* TARIFA */
+  .kwh-destaque { background:linear-gradient(135deg, var(--verde) 0%, #1B5E20 100%); border-radius:16px; padding:16px; text-align:center; color:white; margin-bottom:12px; }
+  .kwh-destaque .kd-label { font-size:15px; opacity:.85; }
+  .kwh-destaque .kd-valor { font-family:'Nunito',sans-serif; font-size:36px; font-weight:900; }
+  .kwh-destaque .kd-sub { font-size:13px; opacity:.7; margin-top:2px; line-height:1.4; }
+  .bandeira-badge { display:inline-block; padding:4px 14px; border-radius:50px; font-size:13px; font-weight:700; margin-top:6px; }
+  .b-verde { background:rgba(255,255,255,.25); color:white; border:1px solid rgba(255,255,255,.5); }
+  .b-amarela { background:#FFF8E1; color:#F57F17; }
+  .b-vermelha { background:#FFEBEE; color:#C62828; }
+  .item-row { display:flex; justify-content:space-between; align-items:flex-start; padding:9px 0; border-bottom:1px solid var(--cinza-claro); font-size:15px; gap:8px; }
+  .item-row:last-child { border-bottom:none; }
+  .item-desc { color:var(--cinza); flex:1; line-height:1.4; }
+  .item-val { font-weight:700; color:var(--texto); font-family:'Nunito',sans-serif; white-space:nowrap; }
+  .item-ignorado .item-desc { text-decoration:line-through; opacity:.4; }
+  .item-ignorado .item-val  { text-decoration:line-through; opacity:.4; }
+  .legenda-ign { font-size:13px; color:#90A4AE; margin-top:8px; font-style:italic; }
+  .soma-consumo { background:var(--verde-bg); border-radius:12px; padding:10px 14px; display:flex; justify-content:space-between; margin-top:10px; }
+  .soma-consumo span { font-size:15px; color:var(--verde); font-weight:600; }
+  .soma-consumo strong { font-family:'Nunito',sans-serif; font-size:17px; font-weight:900; color:var(--verde); }
+
+  /* APTOS */
+  .apto-card { background:white; border-radius:var(--raio); padding:18px; margin-bottom:12px; box-shadow:var(--sombra); border-left:6px solid var(--verde-claro); }
+  .apto-card.vazio { border-left-color:#CFD8DC; }
+  .apto-card.servico { border-left-color:var(--azul); }
+  .apto-nome { font-family:'Nunito',sans-serif; font-size:21px; font-weight:900; margin-bottom:12px; }
+  .toggle-vazio { display:flex; align-items:center; gap:10px; padding:10px 0; cursor:pointer; }
+  .toggle-vazio input[type="checkbox"] { width:26px; height:26px; accent-color:var(--amarelo); cursor:pointer; }
+  .toggle-vazio span { font-size:16px; color:var(--cinza); }
+
+  /* mini foto por medidor */
+  .mini-foto-btn { display:flex; align-items:center; gap:8px; background:var(--verde-bg); border:2px dashed var(--verde-claro); border-radius:12px; padding:10px 14px; cursor:pointer; margin-bottom:10px; font-size:15px; font-weight:700; color:var(--verde); width:100%; }
+  .mini-foto-btn span { font-size:22px; }
+  .mini-preview { width:100%; border-radius:10px; margin-bottom:8px; max-height:140px; object-fit:cover; display:none; }
+  .mini-loading { font-size:14px; color:var(--cinza); padding:6px 0; display:none; }
+  .mini-ok { font-size:14px; color:var(--verde); font-weight:700; padding:4px 0; display:none; }
+
+  /* RESULTADOS */
+  .resultado-card { background:white; border-radius:var(--raio); margin-bottom:12px; box-shadow:var(--sombra); overflow:hidden; }
+  .res-header { background:var(--verde-bg); padding:13px 18px; display:flex; align-items:center; justify-content:space-between; }
+  .res-nome { font-family:'Nunito',sans-serif; font-size:20px; font-weight:900; color:var(--verde); }
+  .res-body { padding:14px 18px; }
+  .res-linha { display:flex; justify-content:space-between; align-items:center; padding:7px 0; border-bottom:1px solid var(--cinza-claro); }
+  .res-linha:last-child { border-bottom:none; }
+  .res-label { font-size:15px; color:var(--cinza); }
+  .res-valor { font-family:'Nunito',sans-serif; font-size:16px; font-weight:700; color:var(--texto); }
+  .res-total { background:linear-gradient(135deg, var(--verde) 0%, #1B5E20 100%); padding:14px 18px; display:flex; align-items:center; justify-content:space-between; }
+  .res-total-label { font-size:17px; color:white; opacity:.85; }
+  .res-total-valor { font-family:'Nunito',sans-serif; font-size:30px; font-weight:900; color:white; }
+  .grande-total { background:white; border-radius:var(--raio); padding:18px; box-shadow:var(--sombra); text-align:center; margin-bottom:16px; border:3px solid var(--verde-claro); }
+  .gt-label { font-size:16px; color:var(--cinza); font-weight:600; }
+  .gt-valor { font-family:'Nunito',sans-serif; font-size:42px; font-weight:900; color:var(--verde); }
+  .gt-sub { font-size:14px; color:#90A4AE; margin-top:3px; }
+
+  /* HISTÓRICO */
+  .hist-item { background:white; border-radius:var(--raio); padding:16px 18px; margin-bottom:10px; box-shadow:var(--sombra); display:flex; align-items:center; justify-content:space-between; cursor:pointer; }
+  .hist-item:active { transform:scale(.98); }
+  .hist-mes { font-family:'Nunito',sans-serif; font-size:19px; font-weight:800; }
+  .hist-total { font-family:'Nunito',sans-serif; font-size:21px; font-weight:900; color:var(--verde); }
+  .hist-vazio { text-align:center; padding:40px 20px; color:var(--cinza); }
+  .hist-vazio span { font-size:56px; display:block; margin-bottom:14px; }
+
+  /* CONFIG */
+  .config-item { background:white; border-radius:var(--raio); padding:16px 18px; margin-bottom:10px; box-shadow:var(--sombra); }
+  .config-label { font-size:15px; color:var(--cinza); margin-bottom:8px; font-weight:600; }
+  .api-status { border-radius:14px; padding:14px 16px; margin-bottom:14px; font-size:15px; line-height:1.5; }
+  .api-ok    { background:var(--verde-bg); color:var(--verde); border:2px solid var(--verde-claro); }
+  .api-falta { background:var(--amarelo-bg); color:#5D4037; border:2px solid var(--amarelo); }
+
+  .aviso-box { background:var(--amarelo-bg); border-radius:14px; padding:13px 15px; border-left:4px solid var(--amarelo); margin-bottom:14px; font-size:15px; color:#5D4037; line-height:1.5; }
+  .info-box  { background:var(--azul-bg); border-radius:14px; padding:13px 15px; border-left:4px solid var(--azul); margin-bottom:14px; font-size:15px; color:#1A237E; line-height:1.5; }
+  .erro-box  { background:#FFEBEE; border-radius:14px; padding:14px 15px; border-left:4px solid var(--vermelho); margin-bottom:14px; font-size:15px; color:var(--vermelho); line-height:1.5; }
+
+  .toast { position:fixed; bottom:90px; left:50%; transform:translateX(-50%); background:#1B5E20; color:white; padding:14px 26px; border-radius:50px; font-family:'Nunito',sans-serif; font-size:17px; font-weight:700; box-shadow:0 8px 25px rgba(0,0,0,.25); z-index:1000; animation:toastIn .3s ease; white-space:nowrap; }
+  @keyframes toastIn { from { opacity:0; bottom:70px; } to { opacity:1; bottom:90px; } }
+
+  .nav-bottom { position:fixed; bottom:0; left:0; right:0; background:white; border-top:1px solid #ECEFF1; display:flex; z-index:100; box-shadow:0 -4px 20px rgba(0,0,0,.08); }
+  .nav-btn { flex:1; padding:12px 8px 16px; border:none; background:none; cursor:pointer; display:flex; flex-direction:column; align-items:center; gap:3px; font-family:'Nunito',sans-serif; font-size:12px; font-weight:700; color:#90A4AE; transition:color .2s; }
+  .nav-btn.ativo { color:var(--verde); }
+  .nav-btn span { font-size:24px; }
+</style>
+</head>
+<body>
+
+<!-- ══════════════════ INÍCIO ══════════════════ -->
+<div class="tela ativa" id="tela-inicio">
+  <div class="header">
+    <div class="ico">⚡</div>
+    <h1>Energia das Kitnets</h1>
+    <div class="sub">Leitura mensal</div>
+  </div>
+  <div class="conteudo">
+    <div class="mes-box">
+      <span>Mês de referência</span>
+      <strong id="mes-atual-txt">—</strong>
+    </div>
+    <button class="btn btn-verde" onclick="iniciarNovaLeitura()">⚡ Nova Leitura do Mês</button>
+    <button class="btn btn-branco" onclick="navegar('tela-historico', document.getElementById('nav-hist'))">📋 Ver Histórico</button>
+    <div id="aviso-sem-api" class="aviso-box" style="display:none">
+      ⚠️ Chave de API não configurada. Vá em ⚙️ Config para configurar e usar a leitura por foto.
+    </div>
+  </div>
+</div>
+
+<!-- ══════════════════ PASSO 1: FATURA ══════════════════ -->
+<div class="tela" id="tela-fatura">
+  <div class="header">
+    <button class="btn-voltar" onclick="irPara('tela-inicio')">←</button>
+    <div class="ico" style="font-size:26px">📄</div>
+    <h1>Dados da Fatura</h1>
+    <div class="sub">Passo 1 de 3</div>
+  </div>
+  <div class="conteudo">
+
+    <!-- ESCOLHA DO MODO -->
+    <div class="modo-escolha">
+      <div class="modo-card ativo" id="modo-foto-fatura" onclick="selecionarModoFatura('foto')">
+        <span class="modo-ico">📸</span>
+        <div class="modo-titulo">Tirar foto</div>
+        <div class="modo-sub">A IA lê os valores</div>
+      </div>
+      <div class="modo-card" id="modo-manual-fatura" onclick="selecionarModoFatura('manual')">
+        <span class="modo-ico">✏️</span>
+        <div class="modo-titulo">Digitar</div>
+        <div class="modo-sub">Informar os valores</div>
+      </div>
+    </div>
+
+    <!-- PAINEL FOTO -->
+    <div class="painel ativo" id="painel-foto-fatura">
+      <div class="upload-area" onclick="document.getElementById('input-fatura').click()" id="upload-area-fatura">
+        <span class="upload-ico">📷</span>
+        <div class="upload-titulo">Fotografar a fatura</div>
+        <div class="upload-sub">Toque para tirar foto ou escolher da galeria</div>
+      </div>
+      <input type="file" id="input-fatura" accept="image/*" capture="environment" style="display:none" onchange="previewFatura(this)">
+      <img id="preview-fatura" class="preview-img" style="display:none">
+      <div id="btn-analisar-wrap" style="display:none">
+        <button class="btn btn-amarelo" onclick="analisarFatura()">🔍 Analisar com IA</button>
+        <button class="btn btn-cinza btn-sm" onclick="resetFatura()">↩ Trocar foto</button>
+      </div>
+      <div id="loading-fatura" style="display:none">
+        <div class="loading-box">
+          <div class="spinner"></div>
+          <div class="loading-txt">Lendo a fatura...</div>
+          <div class="loading-sub">Extraindo TE, TUSD, Bandeira e ICMS</div>
+        </div>
+      </div>
+      <div id="erro-fatura" class="erro-box" style="display:none"></div>
+    </div>
+
+    <!-- PAINEL MANUAL FATURA -->
+    <div class="painel" id="painel-manual-fatura">
+      <div class="card">
+        <div class="card-titulo">📋 Valores da Fatura</div>
+        <p style="font-size:15px;color:var(--cinza);margin-bottom:16px;line-height:1.5">
+          Olhe a fatura e some os valores de <strong>TE + TUSD + Bandeira</strong> (com ICMS). Não inclua COSIP, doações ou outros encargos.
+        </p>
+        <div class="campo-grupo">
+          <label class="campo-label">Total de kWh consumidos</label>
+          <input type="number" class="campo-input" id="manual-kwh-total" placeholder="808" inputmode="decimal" step="1">
+          <div class="campo-ant">Número de kWh no período — está na fatura</div>
+        </div>
+        <div class="campo-grupo">
+          <label class="campo-label">Soma dos itens de consumo (R$)</label>
+          <input type="number" class="campo-input" id="manual-valor-consumo" placeholder="695,17" inputmode="decimal" step="0.01">
+          <div class="campo-ant">TE + TUSD + Bandeira com ICMS — sem COSIP e doações</div>
+        </div>
+        <div class="campo-grupo">
+          <label class="campo-label">Bandeira tarifária</label>
+          <select class="campo-input" id="manual-bandeira" style="font-size:20px">
+            <option value="verde">🟢 Verde</option>
+            <option value="amarela" selected>🟡 Amarela</option>
+            <option value="vermelha1">🔴 Vermelha 1</option>
+            <option value="vermelha2">🔴 Vermelha 2</option>
+          </select>
+        </div>
+        <div class="campo-grupo">
+          <label class="campo-label">Mês de referência da fatura</label>
+          <input type="number" class="campo-input" id="manual-ref-mes" placeholder="05" inputmode="numeric" min="1" max="12" step="1">
+          <div class="campo-ant">Número do mês (ex: 05 para Maio)</div>
+        </div>
+      </div>
+      <button class="btn btn-verde" onclick="calcularManualFatura()">✅ Confirmar e Continuar</button>
+      <div id="erro-manual-fatura" class="erro-box" style="display:none"></div>
+    </div>
+
+  </div>
+</div>
+
+<!-- ══════════════════ PASSO 2: CONFIRMA TARIFA ══════════════════ -->
+<div class="tela" id="tela-tarifa">
+  <div class="header">
+    <button class="btn-voltar" onclick="irPara('tela-fatura')">←</button>
+    <div class="ico" style="font-size:26px">✅</div>
+    <h1>Tarifa Calculada</h1>
+    <div class="sub">Passo 2 de 3 — Confirme o valor</div>
+  </div>
+  <div class="conteudo">
+    <div class="kwh-destaque">
+      <div class="kd-label">Custo por kWh cobrado dos aptos</div>
+      <div class="kd-valor" id="kwh-destaque-val">R$ —</div>
+      <div class="kd-sub" id="kwh-destaque-sub">—</div>
+      <div id="bandeira-wrap"></div>
+    </div>
+    <div class="card" id="card-itens-fatura" style="display:none">
+      <div class="card-titulo">📊 Itens lidos da fatura</div>
+      <div id="itens-fatura-html"></div>
+    </div>
+    <div class="card">
+      <div class="card-titulo" style="font-size:16px;color:var(--cinza)">✏️ Corrigir se necessário</div>
+      <div class="campo-grupo">
+        <label class="campo-label">Preço por kWh (R$)</label>
+        <input type="number" class="campo-input" id="input-kwh-manual" step="0.0001" placeholder="0,0000" inputmode="decimal">
+      </div>
+    </div>
+    <button class="btn btn-verde" onclick="irParaLeituras()">➡️ Inserir Leituras dos Medidores</button>
+  </div>
+</div>
+
+<!-- ══════════════════ PASSO 3: LEITURAS ══════════════════ -->
+<div class="tela" id="tela-leituras">
+  <div class="header">
+    <button class="btn-voltar" onclick="irPara('tela-tarifa')">←</button>
+    <div class="ico" style="font-size:26px">🔢</div>
+    <h1>Leituras dos Medidores</h1>
+    <div class="sub">Passo 3 de 3</div>
+  </div>
+  <div class="conteudo">
+    <div class="info-box">📍 Para cada medidor: tire uma foto do visor <strong>ou</strong> digite o número manualmente.</div>
+
+    <!-- APTO 1 -->
+    <div class="apto-card" id="card-ap1">
+      <div class="apto-nome">🏠 Apto 1</div>
+      <button class="mini-foto-btn" onclick="fotoMedidor(1)"><span>📷</span> Fotografar visor do medidor</button>
+      <img class="mini-preview" id="mini-prev-ap1">
+      <div class="mini-loading" id="mini-load-ap1">⏳ Lendo o medidor...</div>
+      <div class="mini-ok" id="mini-ok-ap1"></div>
+      <div class="ou-separador">ou</div>
+      <div class="campo-grupo">
+        <label class="campo-label">Digitar leitura atual (kWh)</label>
+        <input type="text" class="campo-input" id="leitura-ap1" placeholder="0000,00" inputmode="numeric" oninput="mascararDecimal(this,2)">
+        <div class="campo-ant" id="ant-ap1"></div>
+      </div>
+      <label class="toggle-vazio"><input type="checkbox" id="vazio-ap1" onchange="toggleVazio(1)"><span>⚠️ Apto vago / sem inquilino</span></label>
+    </div>
+
+    <!-- APTO 2 -->
+    <div class="apto-card" id="card-ap2">
+      <div class="apto-nome">🏠 Apto 2</div>
+      <button class="mini-foto-btn" onclick="fotoMedidor(2)"><span>📷</span> Fotografar visor do medidor</button>
+      <img class="mini-preview" id="mini-prev-ap2">
+      <div class="mini-loading" id="mini-load-ap2">⏳ Lendo o medidor...</div>
+      <div class="mini-ok" id="mini-ok-ap2"></div>
+      <div class="ou-separador">ou</div>
+      <div class="campo-grupo">
+        <label class="campo-label">Digitar leitura atual (kWh)</label>
+        <input type="text" class="campo-input" id="leitura-ap2" placeholder="0000,00" inputmode="numeric" oninput="mascararDecimal(this,2)">
+        <div class="campo-ant" id="ant-ap2"></div>
+      </div>
+      <label class="toggle-vazio"><input type="checkbox" id="vazio-ap2" onchange="toggleVazio(2)"><span>⚠️ Apto vago / sem inquilino</span></label>
+    </div>
+
+    <!-- APTO 3 -->
+    <div class="apto-card" id="card-ap3">
+      <div class="apto-nome">🏠 Apto 3</div>
+      <button class="mini-foto-btn" onclick="fotoMedidor(3)"><span>📷</span> Fotografar visor do medidor</button>
+      <img class="mini-preview" id="mini-prev-ap3">
+      <div class="mini-loading" id="mini-load-ap3">⏳ Lendo o medidor...</div>
+      <div class="mini-ok" id="mini-ok-ap3"></div>
+      <div class="ou-separador">ou</div>
+      <div class="campo-grupo">
+        <label class="campo-label">Digitar leitura atual (kWh)</label>
+        <input type="text" class="campo-input" id="leitura-ap3" placeholder="0000,00" inputmode="numeric" oninput="mascararDecimal(this,2)">
+        <div class="campo-ant" id="ant-ap3"></div>
+      </div>
+      <label class="toggle-vazio"><input type="checkbox" id="vazio-ap3" onchange="toggleVazio(3)"><span>⚠️ Apto vago / sem inquilino</span></label>
+    </div>
+
+    <!-- APTO 4 -->
+    <div class="apto-card" id="card-ap4">
+      <div class="apto-nome">🏠 Apto 4</div>
+      <button class="mini-foto-btn" onclick="fotoMedidor(4)"><span>📷</span> Fotografar visor do medidor</button>
+      <img class="mini-preview" id="mini-prev-ap4">
+      <div class="mini-loading" id="mini-load-ap4">⏳ Lendo o medidor...</div>
+      <div class="mini-ok" id="mini-ok-ap4"></div>
+      <div class="ou-separador">ou</div>
+      <div class="campo-grupo">
+        <label class="campo-label">Digitar leitura atual (kWh)</label>
+        <input type="text" class="campo-input" id="leitura-ap4" placeholder="0000,00" inputmode="numeric" oninput="mascararDecimal(this,2)">
+        <div class="campo-ant" id="ant-ap4"></div>
+      </div>
+      <label class="toggle-vazio"><input type="checkbox" id="vazio-ap4" onchange="toggleVazio(4)"><span>⚠️ Apto vago / sem inquilino</span></label>
+    </div>
+
+    <!-- ÁREA DE SERVIÇO -->
+    <div class="apto-card servico">
+      <div class="apto-nome" style="color:var(--azul)">🧺 Área de Serviço</div>
+      <button class="mini-foto-btn" style="border-color:var(--azul);background:var(--azul-bg);color:var(--azul)" onclick="fotoMedidor('servico')"><span>📷</span> Fotografar visor do medidor</button>
+      <img class="mini-preview" id="mini-prev-apservico">
+      <div class="mini-loading" id="mini-load-apservico">⏳ Lendo o medidor...</div>
+      <div class="mini-ok" id="mini-ok-apservico"></div>
+      <div class="ou-separador">ou</div>
+      <div class="campo-grupo">
+        <label class="campo-label">Digitar leitura atual (kWh) — 1 decimal</label>
+        <input type="text" class="campo-input" id="leitura-servico" placeholder="0000,0" inputmode="numeric" oninput="mascararDecimal(this,1)">
+        <div class="campo-ant" id="ant-servico"></div>
+      </div>
+    </div>
+
+    <!-- input file oculto para medidores -->
+    <input type="file" id="input-medidor" accept="image/*" capture="environment" style="display:none" onchange="processarFotoMedidor(this)">
+
+    <div id="erro-leituras" class="erro-box" style="display:none"></div>
+    <button class="btn btn-verde" onclick="calcularResultados()">🧮 Calcular Valores</button>
+  </div>
+</div>
+
+<!-- ══════════════════ RESULTADOS ══════════════════ -->
+<div class="tela" id="tela-resultados">
+  <div class="header">
+    <button class="btn-voltar" onclick="irPara('tela-leituras')">←</button>
+    <div class="ico" style="font-size:26px">💰</div>
+    <h1>Resultado</h1>
+    <div class="sub" id="sub-resultado">—</div>
+  </div>
+  <div class="conteudo">
+    <div class="grande-total">
+      <div class="gt-label">Total geral das kitnets</div>
+      <div class="gt-valor" id="total-geral">R$ —</div>
+      <div class="gt-sub" id="info-kwh-usado">—</div>
+    </div>
+    <div id="aviso-rateio" class="aviso-box" style="display:none">⚠️ Um ou mais aptos estão vagos. A área de serviço foi rateada só entre os aptos com consumo.</div>
+    <div id="resultados-aptos"></div>
+    <div class="card" style="border:2px solid var(--azul)">
+      <div class="card-titulo" style="color:var(--azul)">🧺 Área de Serviço (rateio)</div>
+      <div id="resultado-servico"></div>
+    </div>
+    <button class="btn btn-verde" onclick="salvarMes()">💾 Salvar este Mês</button>
+    <button class="btn btn-azul" onclick="compartilharWhatsApp()">📱 Compartilhar no WhatsApp</button>
+    <button class="btn btn-cinza btn-sm" onclick="irPara('tela-inicio')">Voltar ao início</button>
+  </div>
+</div>
+
+<!-- ══════════════════ HISTÓRICO ══════════════════ -->
+<div class="tela" id="tela-historico">
+  <div class="header">
+    <div class="ico" style="font-size:26px">📋</div>
+    <h1>Histórico</h1>
+    <div class="sub">Meses registrados</div>
+  </div>
+  <div class="conteudo" id="conteudo-historico"></div>
+</div>
+
+<!-- ══════════════════ DETALHE HISTÓRICO ══════════════════ -->
+<div class="tela" id="tela-detalhe-hist">
+  <div class="header">
+    <button class="btn-voltar" onclick="irPara('tela-historico')">←</button>
+    <h1 id="titulo-detalhe">—</h1>
+  </div>
+  <div class="conteudo" id="conteudo-detalhe"></div>
+</div>
+
+<!-- ══════════════════ EDITAR MÊS ══════════════════ -->
+<div class="tela" id="tela-editar-mes">
+  <div class="header">
+    <button class="btn-voltar" onclick="irPara('tela-detalhe-hist')">←</button>
+    <div class="ico" style="font-size:26px">✏️</div>
+    <h1>Corrigir Leituras</h1>
+    <div class="sub" id="sub-editar-mes">—</div>
+  </div>
+  <div class="conteudo">
+    <div class="info-box">📍 Corrija o(s) número(s) errado(s) e toque em Salvar. Os valores deste mês — e dos meses seguintes, se houver — serão recalculados automaticamente.</div>
+
+    <div class="card">
+      <div class="card-titulo" style="font-size:16px;color:var(--cinza)">💲 Preço por kWh</div>
+      <div class="campo-grupo">
+        <label class="campo-label">Preço por kWh (R$)</label>
+        <input type="number" class="campo-input" id="edit-kwh" step="0.0001" inputmode="decimal">
+      </div>
+    </div>
+
+    <div class="apto-card" id="edit-card-ap1">
+      <div class="apto-nome">🏠 Apto 1</div>
+      <div class="campo-grupo">
+        <label class="campo-label">Leitura registrada (kWh)</label>
+        <input type="text" class="campo-input" id="edit-ap1" inputmode="numeric" oninput="mascararDecimal(this,2)">
+      </div>
+    </div>
+    <div class="apto-card" id="edit-card-ap2">
+      <div class="apto-nome">🏠 Apto 2</div>
+      <div class="campo-grupo">
+        <label class="campo-label">Leitura registrada (kWh)</label>
+        <input type="text" class="campo-input" id="edit-ap2" inputmode="numeric" oninput="mascararDecimal(this,2)">
+      </div>
+    </div>
+    <div class="apto-card" id="edit-card-ap3">
+      <div class="apto-nome">🏠 Apto 3</div>
+      <div class="campo-grupo">
+        <label class="campo-label">Leitura registrada (kWh)</label>
+        <input type="text" class="campo-input" id="edit-ap3" inputmode="numeric" oninput="mascararDecimal(this,2)">
+      </div>
+    </div>
+    <div class="apto-card" id="edit-card-ap4">
+      <div class="apto-nome">🏠 Apto 4</div>
+      <div class="campo-grupo">
+        <label class="campo-label">Leitura registrada (kWh)</label>
+        <input type="text" class="campo-input" id="edit-ap4" inputmode="numeric" oninput="mascararDecimal(this,2)">
+      </div>
+    </div>
+    <div class="apto-card servico">
+      <div class="apto-nome" style="color:var(--azul)">🧺 Área de Serviço</div>
+      <div class="campo-grupo">
+        <label class="campo-label">Leitura registrada (kWh) — 1 decimal</label>
+        <input type="text" class="campo-input" id="edit-servico" inputmode="numeric" oninput="mascararDecimal(this,1)">
+      </div>
+    </div>
+
+    <div id="erro-editar" class="erro-box" style="display:none"></div>
+    <button class="btn btn-verde" onclick="salvarEdicaoMes()">💾 Salvar Correção</button>
+    <button class="btn btn-cinza btn-sm" onclick="irPara('tela-detalhe-hist')">Cancelar</button>
+  </div>
+</div>
+
+<!-- ══════════════════ CONFIG ══════════════════ -->
+<div class="tela" id="tela-config">
+  <div class="header">
+    <div class="ico" style="font-size:26px">⚙️</div>
+    <h1>Configurações</h1>
+  </div>
+  <div class="conteudo">
+    <div class="api-status" id="api-status-box">—</div>
+    <div class="config-item">
+      <div class="config-label">🔑 Chave de API — configurar uma vez só</div>
+      <div class="campo-grupo">
+        <input type="password" class="campo-input" id="input-api-key" placeholder="sk-ant-..." style="font-size:16px;letter-spacing:1px">
+      </div>
+      <button class="btn btn-verde btn-sm" onclick="salvarApiKey()">Salvar chave</button>
+    </div>
+    <div class="config-item">
+      <div class="config-label">📍 Leituras de referência (Maio/2026)</div>
+      <p style="font-size:14px;color:var(--cinza);margin-bottom:12px;line-height:1.5">Valores iniciais para calcular o consumo do primeiro mês. Já preenchidos com os dados do Excel.</p>
+      <div class="campo-grupo">
+        <label class="campo-label">Apto 1 (kWh — 2 decimais)</label>
+        <input type="text" class="campo-input" id="base-ap1" inputmode="numeric" oninput="mascararDecimal(this,2)">
+      </div>
+      <div class="campo-grupo">
+        <label class="campo-label">Apto 2 (kWh — 2 decimais)</label>
+        <input type="text" class="campo-input" id="base-ap2" inputmode="numeric" oninput="mascararDecimal(this,2)">
+      </div>
+      <div class="campo-grupo">
+        <label class="campo-label">Apto 3 (kWh — 2 decimais)</label>
+        <input type="text" class="campo-input" id="base-ap3" inputmode="numeric" oninput="mascararDecimal(this,2)">
+      </div>
+      <div class="campo-grupo">
+        <label class="campo-label">Apto 4 (kWh — 2 decimais)</label>
+        <input type="text" class="campo-input" id="base-ap4" inputmode="numeric" oninput="mascararDecimal(this,2)">
+      </div>
+      <div class="campo-grupo">
+        <label class="campo-label">Área de Serviço (kWh — 1 decimal)</label>
+        <input type="text" class="campo-input" id="base-servico" inputmode="numeric" oninput="mascararDecimal(this,1)">
+      </div>
+      <button class="btn btn-verde btn-sm" onclick="salvarBase()">Salvar leituras de referência</button>
+    </div>
+    <div class="config-item">
+      <div class="config-label">ℹ️ Versão</div>
+      <div style="font-size:15px;color:var(--cinza)">Energia das Kitnets v4.0</div>
+    </div>
+    <div class="config-item">
+      <button class="btn btn-cinza btn-sm" onclick="confirmarApagar()">🗑️ Apagar todos os dados</button>
+    </div>
+  </div>
+</div>
+
+<!-- NAV -->
+<nav class="nav-bottom" id="nav-bottom">
+  <button class="nav-btn ativo" id="nav-inicio" onclick="navegar('tela-inicio', this)"><span>⚡</span>Início</button>
+  <button class="nav-btn" id="nav-hist" onclick="navegar('tela-historico', this)"><span>📋</span>Histórico</button>
+  <button class="nav-btn" id="nav-cfg" onclick="navegar('tela-config', this)"><span>⚙️</span>Config</button>
+</nav>
+
+<script>
+// ══════════════════════════════════════
+// CONSTANTES E ESTADO
+// ══════════════════════════════════════
+const APTOS = [1,2,3,4];
+const CONSUMO_MIN = 5;
+const MESES = ['Janeiro','Fevereiro','Março','Abril','Maio','Junho','Julho','Agosto','Setembro','Outubro','Novembro','Dezembro'];
+const TELAS_SEM_NAV = ['tela-fatura','tela-tarifa','tela-leituras','tela-resultados','tela-detalhe-hist','tela-editar-mes'];
+const BASE_EXCEL = { ap1:4569.79, ap2:6017.80, ap3:4649.73, ap4:2743.12, servico:1542.8 };
+
+let estado = {
+  kwhFinal: 0,
+  tarifaExtraida: null,
+  fotoBase64: null,
+  resultados: null,
+  mesReferencia: '',
+  medidorAtivo: null   // qual medidor está sendo fotografado
+};
+
+// ══════════════════════════════════════
+// INIT
+// ══════════════════════════════════════
+document.addEventListener('DOMContentLoaded', () => {
+  const agora = new Date();
+  estado.mesReferencia = MESES[agora.getMonth()] + ' ' + agora.getFullYear();
+  document.getElementById('mes-atual-txt').textContent = estado.mesReferencia;
+  if (!localStorage.getItem('leitura_base')) {
+    localStorage.setItem('leitura_base', JSON.stringify(BASE_EXCEL));
+  }
+  carregarConfigUI();
+  verificarAvisos();
+});
+
+function carregarConfigUI() {
+  const key = localStorage.getItem('api_key') || '';
+  document.getElementById('input-api-key').value = key;
+  const box = document.getElementById('api-status-box');
+  if (key) {
+    box.className = 'api-status api-ok';
+    box.innerHTML = '✅ <strong>Chave configurada.</strong> Leitura por foto está ativa.';
+  } else {
+    box.className = 'api-status api-falta';
+    box.innerHTML = '⚠️ <strong>Chave não configurada.</strong> Sem ela só funciona a digitação manual.';
+  }
+  const base = JSON.parse(localStorage.getItem('leitura_base') || '{}');
+  ['ap1','ap2','ap3','ap4'].forEach(k => {
+    setMascarado('base-' + k, base[k] != null ? base[k] : BASE_EXCEL[k], 2);
+  });
+  setMascarado('base-servico', base.servico != null ? base.servico : BASE_EXCEL.servico, 1);
+}
+
+function verificarAvisos() {
+  const key = localStorage.getItem('api_key') || '';
+  document.getElementById('aviso-sem-api').style.display = key ? 'none' : 'block';
+}
+
+// ══════════════════════════════════════
+// NAVEGAÇÃO
+// ══════════════════════════════════════
+function irPara(id) {
+  document.querySelectorAll('.tela').forEach(t => t.classList.remove('ativa'));
+  document.getElementById(id).classList.add('ativa');
+  document.getElementById('nav-bottom').style.display = TELAS_SEM_NAV.includes(id) ? 'none' : 'flex';
+  if (id === 'tela-historico') renderHistorico();
+  if (id === 'tela-leituras') preencherAnterior();
+  window.scrollTo(0,0);
+}
+
+function navegar(telaId, btn) {
+  document.querySelectorAll('.nav-btn').forEach(b => b.classList.remove('ativo'));
+  btn.classList.add('ativo');
+  irPara(telaId);
+}
+
+function iniciarNovaLeitura() {
+  resetFatura();
+  selecionarModoFatura('foto');
+  irPara('tela-fatura');
+}
+
+// ══════════════════════════════════════
+// MODO FATURA: FOTO / MANUAL
+// ══════════════════════════════════════
+function selecionarModoFatura(modo) {
+  document.getElementById('modo-foto-fatura').classList.toggle('ativo', modo === 'foto');
+  document.getElementById('modo-manual-fatura').classList.toggle('ativo', modo === 'manual');
+  document.getElementById('painel-foto-fatura').classList.toggle('ativo', modo === 'foto');
+  document.getElementById('painel-manual-fatura').classList.toggle('ativo', modo === 'manual');
+}
+
+// ══════════════════════════════════════
+// FATURA — FOTO
+// ══════════════════════════════════════
+function previewFatura(input) {
+  const file = input.files[0];
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = e => {
+    estado.fotoBase64 = e.target.result.split(',')[1];
+    document.getElementById('preview-fatura').src = e.target.result;
+    document.getElementById('preview-fatura').style.display = 'block';
+    document.getElementById('upload-area-fatura').style.display = 'none';
+    document.getElementById('btn-analisar-wrap').style.display = 'block';
+    document.getElementById('erro-fatura').style.display = 'none';
+  };
+  reader.readAsDataURL(file);
+}
+
+function resetFatura() {
+  estado.fotoBase64 = null;
+  document.getElementById('preview-fatura').style.display = 'none';
+  document.getElementById('upload-area-fatura').style.display = 'block';
+  document.getElementById('btn-analisar-wrap').style.display = 'none';
+  document.getElementById('input-fatura').value = '';
+  document.getElementById('erro-fatura').style.display = 'none';
+}
+
+async function analisarFatura() {
+  const apiKey = localStorage.getItem('api_key');
+  if (!apiKey) { mostrarErro('erro-fatura', '⚠️ Chave de API não configurada. Use a opção ✏️ Digitar ou vá em ⚙️ Config.'); return; }
+  if (!estado.fotoBase64) return;
+
+  document.getElementById('btn-analisar-wrap').style.display = 'none';
+  document.getElementById('loading-fatura').style.display = 'block';
+  document.getElementById('erro-fatura').style.display = 'none';
+
+  const prompt = `Você é especialista em faturas de energia elétrica brasileira.
+
+Analise esta foto e retorne APENAS o JSON abaixo, sem texto adicional.
+
+REGRA: Separe em:
+- itens_consumo: TE, TUSD, Bandeira Tarifária, SCEE, UFER (custo direto de energia)
+- itens_encargos: COSIP, Doações (H92, FAP), Iluminação Pública, encargos sociais
+
+{
+  "referencia": "MM/AAAA",
+  "kwh_total": 0,
+  "bandeira": "verde|amarela|vermelha1|vermelha2",
+  "itens_consumo": [
+    { "descricao": "texto", "kwh": 0.000, "preco_unit": 0.000000, "icms_aliq_pct": 0.00, "valor_total_com_icms": 0.00 }
+  ],
+  "itens_encargos": [
+    { "descricao": "texto", "valor": 0.00 }
+  ],
+  "soma_consumo_com_icms": 0.00,
+  "total_fatura": 0.00
+}
+
+Notas: liste faixas separadas se houver (0-150 kWh / excedente). valor_total_com_icms já inclui ICMS. Retorne SOMENTE o JSON.`;
+
+  try {
+    const resp = await fetch('https://api.anthropic.com/v1/messages', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        'x-api-key': apiKey,
+        'anthropic-version': '2023-06-01',
+        'anthropic-dangerous-direct-browser-access': 'true'
+      },
+      body: JSON.stringify({
+        model: 'claude-sonnet-4-20250514',
+        max_tokens: 1500,
+        messages: [{ role:'user', content:[
+          { type:'image', source:{ type:'base64', media_type:'image/jpeg', data: estado.fotoBase64 } },
+          { type:'text', text: prompt }
+        ]}]
+      })
+    });
+    const data = await resp.json();
+    if (data.error) throw new Error(data.error.message);
+    const txt = data.content[0].text.replace(/```json|```/g,'').trim();
+    const tarifa = JSON.parse(txt);
+    estado.tarifaExtraida = tarifa;
+    const somaConsumo = tarifa.soma_consumo_com_icms || tarifa.itens_consumo.reduce((s,i) => s+(i.valor_total_com_icms||0), 0);
+    estado.kwhFinal = parseFloat((somaConsumo / (tarifa.kwh_total||1)).toFixed(6));
+    document.getElementById('loading-fatura').style.display = 'none';
+    renderTarifa(tarifa, somaConsumo);
+    irPara('tela-tarifa');
+  } catch(err) {
+    document.getElementById('loading-fatura').style.display = 'none';
+    document.getElementById('btn-analisar-wrap').style.display = 'block';
+    mostrarErro('erro-fatura', '❌ Não consegui ler a fatura: ' + err.message + '. Tente com mais luz ou use a opção ✏️ Digitar.');
+  }
+}
+
+// ══════════════════════════════════════
+// FATURA — MANUAL
+// ══════════════════════════════════════
+function calcularManualFatura() {
+  const kwhTotal = parseFloat(document.getElementById('manual-kwh-total').value);
+  const valorConsumo = parseFloat(document.getElementById('manual-valor-consumo').value);
+  const bandeira = document.getElementById('manual-bandeira').value;
+
+  if (isNaN(kwhTotal) || kwhTotal <= 0 || isNaN(valorConsumo) || valorConsumo <= 0) {
+    mostrarErro('erro-manual-fatura', '⚠️ Preencha o total de kWh e o valor de consumo.');
+    return;
+  }
+  document.getElementById('erro-manual-fatura').style.display = 'none';
+
+  estado.kwhFinal = parseFloat((valorConsumo / kwhTotal).toFixed(6));
+  estado.tarifaExtraida = { bandeira, kwh_total: kwhTotal, soma_consumo_com_icms: valorConsumo, itens_consumo:[], itens_encargos:[] };
+
+  renderTarifaSimples(kwhTotal, valorConsumo, bandeira);
+  irPara('tela-tarifa');
+}
+
+// ══════════════════════════════════════
+// RENDER TARIFA
+// ══════════════════════════════════════
+const BAND_LABEL = { verde:'🟢 Verde', amarela:'🟡 Amarela', vermelha1:'🔴 Vermelha 1', vermelha2:'🔴 Vermelha 2' };
+const BAND_CLS   = { verde:'b-verde', amarela:'b-amarela', vermelha1:'b-vermelha', vermelha2:'b-vermelha' };
+
+function renderTarifa(t, somaConsumo) {
+  const bk = (t.bandeira||'verde').toLowerCase();
+  document.getElementById('kwh-destaque-val').textContent = 'R$ ' + fmtK(estado.kwhFinal) + '/kWh';
+  document.getElementById('kwh-destaque-sub').textContent = 'R$ ' + fmt(somaConsumo) + ' ÷ ' + t.kwh_total + ' kWh (TE + TUSD + Bandeira + ICMS)';
+  document.getElementById('bandeira-wrap').innerHTML = `<span class="bandeira-badge ${BAND_CLS[bk]||'b-verde'}">${BAND_LABEL[bk]||t.bandeira}</span>`;
+
+  let html = '';
+  (t.itens_consumo||[]).forEach(i => {
+    html += `<div class="item-row">
+      <span class="item-desc">✅ ${i.descricao}<br><small style="color:#90A4AE">${i.kwh||'?'} kWh · R$ ${fmtK(i.preco_unit)}/kWh · ICMS ${i.icms_aliq_pct||'?'}%</small></span>
+      <span class="item-val">R$ ${fmt(i.valor_total_com_icms)}</span>
+    </div>`;
+  });
+  (t.itens_encargos||[]).forEach(i => {
+    html += `<div class="item-row item-ignorado">
+      <span class="item-desc">✖ ${i.descricao}</span>
+      <span class="item-val">R$ ${fmt(i.valor)}</span>
+    </div>`;
+  });
+  html += `<div class="soma-consumo"><span>Base do cálculo (consumo)</span><strong>R$ ${fmt(somaConsumo)}</strong></div>`;
+  if ((t.itens_encargos||[]).length > 0) html += `<div class="legenda-ign">✖ Itens riscados são doações/encargos e não entram no custo dos inquilinos.</div>`;
+
+  document.getElementById('itens-fatura-html').innerHTML = html;
+  document.getElementById('card-itens-fatura').style.display = 'block';
+  document.getElementById('input-kwh-manual').value = estado.kwhFinal;
+}
+
+function renderTarifaSimples(kwhTotal, valorConsumo, bandeira) {
+  const bk = (bandeira||'verde').toLowerCase();
+  document.getElementById('kwh-destaque-val').textContent = 'R$ ' + fmtK(estado.kwhFinal) + '/kWh';
+  document.getElementById('kwh-destaque-sub').textContent = 'R$ ' + fmt(valorConsumo) + ' ÷ ' + kwhTotal + ' kWh digitados';
+  document.getElementById('bandeira-wrap').innerHTML = `<span class="bandeira-badge ${BAND_CLS[bk]||'b-verde'}">${BAND_LABEL[bk]||bandeira}</span>`;
+  document.getElementById('card-itens-fatura').style.display = 'none';
+  document.getElementById('input-kwh-manual').value = estado.kwhFinal;
+}
+
+function irParaLeituras() {
+  const manual = parseFloat(document.getElementById('input-kwh-manual').value);
+  if (!isNaN(manual) && manual > 0) estado.kwhFinal = manual;
+  irPara('tela-leituras');
+}
+
+// ══════════════════════════════════════
+// MEDIDORES — FOTO
+// ══════════════════════════════════════
+function fotoMedidor(n) {
+  const apiKey = localStorage.getItem('api_key');
+  if (!apiKey) {
+    mostrarErro('erro-leituras', '⚠️ Chave de API não configurada. Use a digitação manual abaixo.');
+    return;
+  }
+  estado.medidorAtivo = n;
+  document.getElementById('input-medidor').value = '';
+  document.getElementById('input-medidor').click();
+}
+
+function processarFotoMedidor(input) {
+  const file = input.files[0];
+  const n = estado.medidorAtivo;
+  if (!file || n === null) return;
+
+  const key = n === 'servico' ? 'servico' : 'ap' + n;
+  const prevEl   = document.getElementById('mini-prev-ap' + key.replace('ap',''));
+  const loadEl   = document.getElementById('mini-load-ap' + key.replace('ap',''));
+  const okEl     = document.getElementById('mini-ok-ap' + key.replace('ap',''));
+
+  // Usar IDs corretos
+  const prevId  = 'mini-prev-ap' + (n === 'servico' ? 'servico' : n);
+  const loadId  = 'mini-load-ap' + (n === 'servico' ? 'servico' : n);
+  const okId    = 'mini-ok-ap'   + (n === 'servico' ? 'servico' : n);
+  const inputId = n === 'servico' ? 'leitura-servico' : 'leitura-ap' + n;
+  const casas   = n === 'servico' ? 1 : 2;
+
+  const reader = new FileReader();
+  reader.onload = async e => {
+    const b64 = e.target.result.split(',')[1];
+    document.getElementById(prevId).src = e.target.result;
+    document.getElementById(prevId).style.display = 'block';
+    document.getElementById(loadId).style.display = 'block';
+    document.getElementById(okId).style.display = 'none';
+
+    const apiKey = localStorage.getItem('api_key');
+    const prompt = `Esta é uma foto do visor de um medidor de energia elétrica digital.
+Leia o número exibido no display com ${casas} casa(s) decimal(is) após a vírgula.
+Retorne APENAS o número, sem texto. Exemplo: ${casas === 1 ? '4569.8' : '4569.79'}
+Se não conseguir ler claramente, retorne: ILEGIVEL`;
+
+    try {
+      const resp = await fetch('https://api.anthropic.com/v1/messages', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'x-api-key': apiKey,
+          'anthropic-version': '2023-06-01',
+          'anthropic-dangerous-direct-browser-access': 'true'
+        },
+        body: JSON.stringify({
+          model: 'claude-sonnet-4-20250514',
+          max_tokens: 50,
+          messages: [{ role:'user', content:[
+            { type:'image', source:{ type:'base64', media_type:'image/jpeg', data: b64 } },
+            { type:'text', text: prompt }
+          ]}]
+        })
+      });
+      const data = await resp.json();
+      const txt = (data.content?.[0]?.text || '').trim().replace(',','.');
+      document.getElementById(loadId).style.display = 'none';
+
+      if (txt === 'ILEGIVEL' || isNaN(parseFloat(txt))) {
+        document.getElementById(okId).style.display = 'block';
+        document.getElementById(okId).style.color = 'var(--vermelho)';
+        document.getElementById(okId).textContent = '❌ Não consegui ler. Digite o valor abaixo.';
+      } else {
+        const val = parseFloat(parseFloat(txt).toFixed(casas));
+        setMascarado(inputId, val, casas);
+        document.getElementById(okId).style.display = 'block';
+        document.getElementById(okId).style.color = 'var(--verde)';
+        document.getElementById(okId).textContent = '✅ Lido: ' + val + ' kWh — confira e corrija se necessário';
+      }
+    } catch(err) {
+      document.getElementById(loadId).style.display = 'none';
+      document.getElementById(okId).style.display = 'block';
+      document.getElementById(okId).style.color = 'var(--vermelho)';
+      document.getElementById(okId).textContent = '❌ Erro ao ler foto. Digite o valor abaixo.';
+    }
+  };
+  reader.readAsDataURL(file);
+}
+
+// ══════════════════════════════════════
+// VAZIO
+// ══════════════════════════════════════
+function toggleVazio(n) {
+  const vazio = document.getElementById('vazio-ap' + n).checked;
+  const card  = document.getElementById('card-ap' + n);
+  const input = document.getElementById('leitura-ap' + n);
+  card.classList.toggle('vazio', vazio);
+  input.disabled = vazio;
+  if (vazio) { input.value = ''; input.placeholder = 'Apto vago'; }
+  else input.placeholder = '0000,00';
+}
+
+// ══════════════════════════════════════
+// LEITURA ANTERIOR
+// ══════════════════════════════════════
+function getLeituraAnterior() {
+  const hist = JSON.parse(localStorage.getItem('historico') || '[]');
+  if (hist.length > 0) return hist[hist.length - 1].leituraAtual;
+  return JSON.parse(localStorage.getItem('leitura_base') || JSON.stringify(BASE_EXCEL));
+}
+
+function preencherAnterior() {
+  const la = getLeituraAnterior();
+  APTOS.forEach(n => {
+    const el = document.getElementById('ant-ap' + n);
+    if (el) el.textContent = la['ap'+n] != null ? 'Leitura anterior: ' + Number(la['ap'+n]).toFixed(2) + ' kWh' : 'Sem leitura anterior';
+  });
+  const elS = document.getElementById('ant-servico');
+  if (elS) elS.textContent = la.servico != null ? 'Leitura anterior: ' + Number(la.servico).toFixed(1) + ' kWh' : 'Sem leitura anterior';
+}
+
+// ══════════════════════════════════════
+// CÁLCULO
+// ══════════════════════════════════════
+function calcularResultados() {
+  const la  = getLeituraAnterior();
+  const kwh = estado.kwhFinal;
+  if (!kwh || kwh <= 0) { mostrarErro('erro-leituras', '⚠️ Preço por kWh não definido. Volte ao Passo 1.'); return; }
+
+  const lAtual = {}, vazios = {}, erros = [];
+
+  APTOS.forEach(n => {
+    const vazio = document.getElementById('vazio-ap' + n).checked;
+    vazios[n] = vazio;
+    if (!vazio) {
+      const val = valorMascarado('leitura-ap' + n);
+      if (isNaN(val) || val < 0) { erros.push('Apto ' + n); return; }
+      lAtual['ap' + n] = parseFloat(val.toFixed(2));
+    } else {
+      lAtual['ap' + n] = la['ap' + n] != null ? la['ap' + n] : null;
+    }
+  });
+
+  const servVal = valorMascarado('leitura-servico');
+  if (isNaN(servVal) || servVal < 0) erros.push('Área de Serviço');
+  else lAtual.servico = parseFloat(servVal.toFixed(1));
+
+  if (erros.length > 0) { mostrarErro('erro-leituras', '⚠️ Preencha as leituras de: ' + erros.join(', ')); return; }
+  document.getElementById('erro-leituras').style.display = 'none';
+
+  const consumos = {};
+  APTOS.forEach(n => {
+    const k = 'ap' + n;
+    if (vazios[n] || lAtual[k] == null) { consumos[k] = 0; return; }
+    const ant = la[k] != null ? la[k] : lAtual[k];
+    consumos[k] = parseFloat(Math.max(0, lAtual[k] - ant).toFixed(2));
+  });
+
+  const antS = la.servico != null ? la.servico : lAtual.servico;
+  const consServico = parseFloat(Math.max(0, lAtual.servico - antS).toFixed(1));
+
+  const aptosAtivos = APTOS.filter(n => !vazios[n] && consumos['ap'+n] > CONSUMO_MIN);
+  const numAtivos = aptosAtivos.length || 1;
+  const servPorApto = parseFloat((consServico / numAtivos).toFixed(2));
+
+  const valores = {};
+  APTOS.forEach(n => {
+    const k = 'ap' + n;
+    const cons    = consumos[k];
+    const proprio = parseFloat((cons * kwh).toFixed(2));
+    const servFrac = aptosAtivos.includes(n) ? parseFloat((servPorApto * kwh).toFixed(2)) : 0;
+    valores[k] = { consumo:cons, proprio, servico:servFrac, total:parseFloat((proprio+servFrac).toFixed(2)), vago: vazios[n] || cons <= CONSUMO_MIN };
+  });
+
+  estado.resultados = {
+    valores, consumos, consServico, servPorApto, numAtivos, kwh,
+    aptosAtivos, leituraAtual: lAtual,
+    mesReferencia: estado.mesReferencia,
+    totalGeral: parseFloat(APTOS.reduce((s,n) => s + valores['ap'+n].total, 0).toFixed(2))
+  };
+
+  renderResultados(estado.resultados);
+  irPara('tela-resultados');
+}
+
+// ══════════════════════════════════════
+// RENDER RESULTADOS
+// ══════════════════════════════════════
+function renderResultados(r) {
+  document.getElementById('sub-resultado').textContent = r.mesReferencia;
+  document.getElementById('total-geral').textContent = 'R$ ' + fmt(r.totalGeral);
+  document.getElementById('info-kwh-usado').textContent = 'R$ ' + fmtK(r.kwh) + '/kWh aplicado';
+  document.getElementById('aviso-rateio').style.display = r.numAtivos < 4 ? 'block' : 'none';
+
+  let html = '';
+  APTOS.forEach(n => {
+    const v = r.valores['ap'+n];
+    if (v.vago) {
+      html += `<div class="resultado-card"><div class="res-header" style="background:#ECEFF1"><div class="res-nome" style="color:var(--cinza)">🏠 Apto ${n}</div><span style="font-size:13px;color:#90A4AE;font-weight:600">Vago / Transição</span></div></div>`;
+      return;
+    }
+    html += `<div class="resultado-card">
+      <div class="res-header"><div class="res-nome">🏠 Apto ${n}</div><span style="font-size:14px;color:var(--cinza)">${v.consumo.toFixed(2)} kWh</span></div>
+      <div class="res-body">
+        <div class="res-linha"><span class="res-label">Consumo próprio</span><span class="res-valor">${v.consumo.toFixed(2)} kWh</span></div>
+        <div class="res-linha"><span class="res-label">Energia (${v.consumo.toFixed(2)} × R$ ${fmtK(r.kwh)})</span><span class="res-valor">R$ ${fmt(v.proprio)}</span></div>
+        <div class="res-linha"><span class="res-label">Área de serviço (1/${r.numAtivos})</span><span class="res-valor">R$ ${fmt(v.servico)}</span></div>
+      </div>
+      <div class="res-total"><span class="res-total-label">Total a pagar</span><span class="res-total-valor">R$ ${fmt(v.total)}</span></div>
+    </div>`;
+  });
+  document.getElementById('resultados-aptos').innerHTML = html;
+  document.getElementById('resultado-servico').innerHTML = `
+    <div class="res-linha"><span class="res-label">Consumo total da área</span><span class="res-valor">${r.consServico.toFixed(1)} kWh</span></div>
+    <div class="res-linha"><span class="res-label">Aptos que rateiam</span><span class="res-valor">${r.numAtivos}</span></div>
+    <div class="res-linha"><span class="res-label">Por apto</span><span class="res-valor">${r.servPorApto.toFixed(2)} kWh = R$ ${fmt(r.servPorApto * r.kwh)}</span></div>`;
+}
+
+// ══════════════════════════════════════
+// SALVAR
+// ══════════════════════════════════════
+function salvarMes() {
+  const r = estado.resultados;
+  if (!r) return;
+  let hist = JSON.parse(localStorage.getItem('historico') || '[]');
+  hist = hist.filter(h => h.mes !== r.mesReferencia);
+  hist.push({ mes:r.mesReferencia, data:new Date().toISOString(), kwh:r.kwh, leituraAtual:r.leituraAtual, valores:r.valores, consServico:r.consServico, numAtivos:r.numAtivos, totalGeral:r.totalGeral });
+  localStorage.setItem('historico', JSON.stringify(hist));
+  mostrarToast('✅ Mês salvo com sucesso!');
+}
+
+// ══════════════════════════════════════
+// WHATSAPP
+// ══════════════════════════════════════
+function compartilharWhatsApp() {
+  const r = estado.resultados;
+  if (!r) return;
+  let msg = `⚡ *Energia — ${r.mesReferencia}*\n📊 Tarifa: R$ ${fmtK(r.kwh)}/kWh\n\n`;
+  APTOS.forEach(n => {
+    const v = r.valores['ap'+n];
+    msg += v.vago ? `🏠 *Apto ${n}:* Vago\n` : `🏠 *Apto ${n}:* R$ ${fmt(v.total)} (${v.consumo.toFixed(2)} kWh)\n`;
+  });
+  msg += `\n🧺 Área serviço: ${r.consServico.toFixed(1)} kWh ÷ ${r.numAtivos} aptos\n\n💰 *Total: R$ ${fmt(r.totalGeral)}*`;
+  window.open('https://wa.me/?text=' + encodeURIComponent(msg), '_blank');
+}
+
+// ══════════════════════════════════════
+// HISTÓRICO
+// ══════════════════════════════════════
+function renderHistorico() {
+  const orig = JSON.parse(localStorage.getItem('historico') || '[]');
+  const hist = orig.slice().reverse();
+  const el = document.getElementById('conteudo-historico');
+  if (hist.length === 0) {
+    el.innerHTML = `<div class="hist-vazio"><span>📭</span><p style="font-size:17px">Nenhum mês registrado.<br>Faça a primeira leitura!</p></div>`;
+    return;
+  }
+  el.innerHTML = hist.map(h => {
+    const idx = orig.findIndex(x => x.mes === h.mes);
+    return `<div class="hist-item" onclick="verDetalhe(${idx})">
+      <div>
+        <div class="hist-mes">${h.mes}</div>
+        <div style="font-size:13px;color:var(--cinza);margin-top:2px">R$ ${fmtK(h.kwh)}/kWh · ${h.numAtivos} aptos ativos</div>
+      </div>
+      <div style="text-align:right">
+        <div class="hist-total">R$ ${fmt(h.totalGeral)}</div>
+        <div style="font-size:20px;color:#CFD8DC">›</div>
+      </div>
+    </div>`;
+  }).join('');
+}
+
+function verDetalhe(idx) {
+  const hist = JSON.parse(localStorage.getItem('historico') || '[]');
+  const h = hist[idx];
+  if (!h) return;
+  estado.detalheIdx = idx;
+  document.getElementById('titulo-detalhe').textContent = h.mes;
+  let html = `<div style="display:flex;gap:10px;margin-bottom:14px">
+    <button class="btn btn-amarelo btn-sm" style="margin-bottom:0;flex:1" onclick="abrirEdicaoMes(${idx})">✏️ Corrigir</button>
+    <button class="btn btn-cinza btn-sm" style="margin-bottom:0;flex:1" onclick="excluirMes(${idx})">🗑️ Excluir</button>
+  </div>`;
+  html += `<div class="kwh-destaque" style="margin-bottom:14px">
+    <div class="kd-label">Tarifa aplicada</div>
+    <div class="kd-valor">R$ ${fmtK(h.kwh)}/kWh</div>
+    <div class="kd-sub">Total geral: R$ ${fmt(h.totalGeral)}</div>
+  </div>`;
+  APTOS.forEach(n => {
+    const v = h.valores?.['ap'+n];
+    if (!v) return;
+    if (v.vago) { html += `<div class="resultado-card"><div class="res-header" style="background:#ECEFF1"><div class="res-nome" style="color:var(--cinza)">🏠 Apto ${n}</div><span style="font-size:13px;color:#90A4AE">Vago</span></div></div>`; return; }
+    html += `<div class="resultado-card">
+      <div class="res-header"><div class="res-nome">🏠 Apto ${n}</div><span style="font-size:14px;color:var(--cinza)">${v.consumo?.toFixed(2)} kWh</span></div>
+      <div class="res-body">
+        <div class="res-linha"><span class="res-label">Energia própria</span><span class="res-valor">R$ ${fmt(v.proprio)}</span></div>
+        <div class="res-linha"><span class="res-label">Área de serviço</span><span class="res-valor">R$ ${fmt(v.servico)}</span></div>
+      </div>
+      <div class="res-total"><span class="res-total-label">Total</span><span class="res-total-valor">R$ ${fmt(v.total)}</span></div>
+    </div>`;
+  });
+  document.getElementById('conteudo-detalhe').innerHTML = html;
+  irPara('tela-detalhe-hist');
+}
+
+// ══════════════════════════════════════
+// EDITAR / EXCLUIR MÊS (com recálculo em cascata)
+// ══════════════════════════════════════
+function abrirEdicaoMes(idx) {
+  const hist = JSON.parse(localStorage.getItem('historico') || '[]');
+  const h = hist[idx];
+  if (!h) return;
+  estado.editandoIdx = idx;
+  document.getElementById('sub-editar-mes').textContent = h.mes;
+  document.getElementById('edit-kwh').value = h.kwh;
+  APTOS.forEach(n => {
+    setMascarado('edit-ap'+n, h.leituraAtual['ap'+n], 2);
+  });
+  setMascarado('edit-servico', h.leituraAtual.servico, 1);
+  document.getElementById('erro-editar').style.display = 'none';
+  irPara('tela-editar-mes');
+}
+
+function salvarEdicaoMes() {
+  const idx = estado.editandoIdx;
+  let hist = JSON.parse(localStorage.getItem('historico') || '[]');
+  const h = hist[idx];
+  if (!h) return;
+
+  const kwh = parseFloat(document.getElementById('edit-kwh').value);
+  if (isNaN(kwh) || kwh <= 0) { mostrarErro('erro-editar', '⚠️ Preço por kWh inválido.'); return; }
+
+  const novaLeitura = {};
+  const erros = [];
+  APTOS.forEach(n => {
+    const raw = (document.getElementById('edit-ap'+n).value || '').trim();
+    const original = h.leituraAtual['ap'+n];
+    if (raw === '') {
+      if (original == null) { novaLeitura['ap'+n] = null; return; }
+      erros.push('Apto ' + n); return;
+    }
+    const val = valorMascarado('edit-ap'+n);
+    if (isNaN(val) || val < 0) { erros.push('Apto ' + n); return; }
+    novaLeitura['ap'+n] = parseFloat(val.toFixed(2));
+  });
+
+  const sv = valorMascarado('edit-servico');
+  if (isNaN(sv) || sv < 0) erros.push('Área de Serviço');
+  else novaLeitura.servico = parseFloat(sv.toFixed(1));
+
+  if (erros.length > 0) { mostrarErro('erro-editar', '⚠️ Verifique a leitura de: ' + erros.join(', ')); return; }
+  document.getElementById('erro-editar').style.display = 'none';
+
+  h.kwh = kwh;
+  h.leituraAtual = novaLeitura;
+  hist[idx] = h;
+  localStorage.setItem('historico', JSON.stringify(hist));
+
+  recalcularHistoricoDesde(idx);
+
+  mostrarToast('✅ Mês corrigido com sucesso!');
+  verDetalhe(idx);
+}
+
+function excluirMes(idx) {
+  let hist = JSON.parse(localStorage.getItem('historico') || '[]');
+  const h = hist[idx];
+  if (!h) return;
+  if (!confirm('Excluir o mês de ' + h.mes + '?\n\nOs meses seguintes (se houver) serão recalculados automaticamente. Esta ação não pode ser desfeita.')) return;
+
+  hist.splice(idx, 1);
+  localStorage.setItem('historico', JSON.stringify(hist));
+
+  if (idx < hist.length) recalcularHistoricoDesde(idx);
+
+  mostrarToast('🗑️ Mês excluído');
+  irPara('tela-historico');
+}
+
+// Recalcula consumos/valores de um mês em diante, encadeando a leitura anterior
+function recalcularHistoricoDesde(idx) {
+  let hist = JSON.parse(localStorage.getItem('historico') || '[]');
+  let anterior = idx === 0
+    ? JSON.parse(localStorage.getItem('leitura_base') || JSON.stringify(BASE_EXCEL))
+    : hist[idx-1].leituraAtual;
+
+  for (let i = idx; i < hist.length; i++) {
+    const h = hist[i];
+    const kwh = h.kwh;
+    const lAtual = h.leituraAtual;
+
+    const consumos = {};
+    APTOS.forEach(n => {
+      const k = 'ap' + n;
+      if (lAtual[k] == null) { consumos[k] = 0; return; }
+      const ant = anterior[k] != null ? anterior[k] : lAtual[k];
+      consumos[k] = parseFloat(Math.max(0, lAtual[k] - ant).toFixed(2));
+    });
+
+    const antS = anterior.servico != null ? anterior.servico : lAtual.servico;
+    const consServico = parseFloat(Math.max(0, lAtual.servico - antS).toFixed(1));
+
+    const aptosAtivos = APTOS.filter(n => consumos['ap'+n] > CONSUMO_MIN);
+    const numAtivos = aptosAtivos.length || 1;
+    const servPorApto = parseFloat((consServico / numAtivos).toFixed(2));
+
+    const valores = {};
+    APTOS.forEach(n => {
+      const k = 'ap' + n;
+      const cons = consumos[k];
+      const proprio = parseFloat((cons * kwh).toFixed(2));
+      const servFrac = aptosAtivos.includes(n) ? parseFloat((servPorApto * kwh).toFixed(2)) : 0;
+      valores[k] = { consumo:cons, proprio, servico:servFrac, total:parseFloat((proprio+servFrac).toFixed(2)), vago: cons <= CONSUMO_MIN };
+    });
+
+    h.consServico  = consServico;
+    h.numAtivos    = numAtivos;
+    h.servPorApto  = servPorApto;
+    h.valores      = valores;
+    h.totalGeral   = parseFloat(APTOS.reduce((s,n) => s + valores['ap'+n].total, 0).toFixed(2));
+
+    anterior = lAtual;
+  }
+
+  localStorage.setItem('historico', JSON.stringify(hist));
+}
+
+// ══════════════════════════════════════
+// CONFIG
+// ══════════════════════════════════════
+function salvarApiKey() {
+  const key = document.getElementById('input-api-key').value.trim();
+  if (!key || !key.startsWith('sk-')) { alert('Chave inválida. Deve começar com "sk-"'); return; }
+  localStorage.setItem('api_key', key);
+  mostrarToast('✅ Chave salva!');
+  carregarConfigUI();
+  verificarAvisos();
+}
+
+function salvarBase() {
+  const vals = {};
+  let ok = true;
+  ['ap1','ap2','ap3','ap4'].forEach(k => {
+    const v = valorMascarado('base-' + k);
+    if (isNaN(v)) { ok = false; return; }
+    vals[k] = parseFloat(v.toFixed(2));
+  });
+  const s = valorMascarado('base-servico');
+  if (isNaN(s)) ok = false;
+  else vals.servico = parseFloat(s.toFixed(1));
+  if (!ok) { alert('Preencha todas as leituras.'); return; }
+  localStorage.setItem('leitura_base', JSON.stringify(vals));
+
+  const hist = JSON.parse(localStorage.getItem('historico') || '[]');
+  if (hist.length > 0) recalcularHistoricoDesde(0);
+
+  mostrarToast('✅ Leituras de referência salvas!');
+}
+
+function confirmarApagar() {
+  if (confirm('Apagar TODOS os dados do app? Não tem como desfazer.')) {
+    localStorage.clear();
+    mostrarToast('Dados apagados');
+    setTimeout(() => location.reload(), 1000);
+  }
+}
+
+// ══════════════════════════════════════
+// MÁSCARA DECIMAL (estilo calculadora)
+// Ela digita só números; a vírgula é posicionada automaticamente
+// conforme o número de casas decimais do medidor.
+// ══════════════════════════════════════
+function mascararDecimal(input, decimais) {
+  let digitos = input.value.replace(/\D/g, '');
+  digitos = digitos.replace(/^0+(?=\d)/, ''); // remove zeros à esquerda
+  if (digitos === '') { input.value = ''; return; }
+  while (digitos.length <= decimais) digitos = '0' + digitos;
+  const parteInteira  = digitos.slice(0, -decimais);
+  const parteDecimal  = digitos.slice(-decimais);
+  input.value = parteInteira + ',' + parteDecimal;
+}
+
+// Lê o valor numérico (float) de um campo com máscara decimal
+function valorMascarado(id) {
+  const raw = (document.getElementById(id).value || '').trim();
+  if (raw === '') return NaN;
+  return parseFloat(raw.replace(',', '.'));
+}
+
+// Preenche um campo com máscara decimal a partir de um número
+function setMascarado(id, valor, decimais) {
+  const el = document.getElementById(id);
+  if (!el) return;
+  if (valor == null || isNaN(valor)) { el.value = ''; return; }
+  el.value = Number(valor).toFixed(decimais).replace('.', ',');
+}
+
+// ══════════════════════════════════════
+// UTILS
+// ══════════════════════════════════════
+function fmt(v)  { return (+(v||0)).toFixed(2).replace('.',','); }
+function fmtK(v) { return (+(v||0)).toFixed(4).replace('.',','); }
+
+function mostrarErro(id, msg) {
+  const el = document.getElementById(id);
+  el.textContent = msg; el.style.display = 'block';
+}
+
+function mostrarToast(msg) {
+  const t = document.createElement('div');
+  t.className = 'toast'; t.textContent = msg;
+  document.body.appendChild(t);
+  setTimeout(() => t.remove(), 3000);
+}
+</script>
+</body>
+</html>
