@@ -192,6 +192,7 @@
     <div class="sub">Leitura mensal</div>
   </div>
   <div class="conteudo">
+    <div id="sync-status" class="info-box" style="display:none;text-align:center">☁️ Sincronizando com a nuvem...</div>
     <div class="mes-box">
       <span>Mês de referência</span>
       <strong id="mes-atual-txt">—</strong>
@@ -531,6 +532,9 @@
     <h1>Configurações</h1>
   </div>
   <div class="conteudo">
+    <div class="api-status api-ok" style="margin-bottom:10px">
+      ☁️ <strong>Backup em nuvem ativo.</strong> Os dados ficam salvos mesmo se o celular for restaurado, trocado ou perdido.
+    </div>
     <div class="api-status" id="api-status-box">—</div>
     <div class="config-item">
       <div class="config-label">🔑 Chave de API — configurar uma vez só</div>
@@ -566,7 +570,7 @@
     </div>
     <div class="config-item">
       <div class="config-label">ℹ️ Versão</div>
-      <div style="font-size:15px;color:var(--cinza)">Energia das Kitnets v4.0</div>
+      <div style="font-size:15px;color:var(--cinza)">Energia das Kitnets v5.0 — dados na nuvem ☁️</div>
     </div>
     <div class="config-item">
       <button class="btn btn-cinza btn-sm" onclick="confirmarApagar()">🗑️ Apagar todos os dados</button>
@@ -582,6 +586,89 @@
 </nav>
 
 <script>
+// ══════════════════════════════════════
+// FIREBASE — armazenamento em nuvem
+// Os dados nunca somem mesmo se o celular for restaurado/trocado.
+// Usa a API REST do Firebase (sem precisar do SDK completo).
+// ══════════════════════════════════════
+const FIREBASE_URL = 'https://energia-kitnets-default-rtdb.firebaseio.com';
+
+async function fbGet(caminho) {
+  try {
+    const resp = await fetch(`${FIREBASE_URL}/${caminho}.json`);
+    if (!resp.ok) throw new Error('Falha ao ler ' + caminho);
+    return await resp.json();
+  } catch (e) {
+    console.error('Firebase GET erro:', caminho, e);
+    return null;
+  }
+}
+
+async function fbSet(caminho, valor) {
+  try {
+    const resp = await fetch(`${FIREBASE_URL}/${caminho}.json`, {
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(valor)
+    });
+    if (!resp.ok) throw new Error('Falha ao salvar ' + caminho);
+    return true;
+  } catch (e) {
+    console.error('Firebase SET erro:', caminho, e);
+    return false;
+  }
+}
+
+// Cache local em memória + localStorage como fallback caso fique sem internet.
+// Toda leitura usa o cache (síncrono, rápido); toda escrita atualiza
+// cache + localStorage + Firebase (nesta ordem, sem bloquear a tela).
+const cache = { historico: undefined, leitura_base: undefined, api_key: undefined };
+
+function cacheGet(key, fallback) {
+  if (cache[key] !== undefined) return cache[key];
+  const raw = localStorage.getItem(key);
+  if (raw == null) return fallback;
+  try { return JSON.parse(raw); } catch { return raw; }
+}
+
+function cacheSet(key, valor) {
+  cache[key] = valor;
+  try { localStorage.setItem(key, typeof valor === 'string' ? valor : JSON.stringify(valor)); } catch {}
+  fbSet(key, valor); // sincroniza com a nuvem em segundo plano
+}
+
+async function sincronizarComNuvem() {
+  const status = document.getElementById('sync-status');
+  if (status) { status.style.display = 'block'; status.textContent = '☁️ Sincronizando com a nuvem...'; }
+
+  const [hist, base, key] = await Promise.all([
+    fbGet('historico'),
+    fbGet('leitura_base'),
+    fbGet('api_key')
+  ]);
+
+  // Nuvem tem prioridade quando responde (mesmo lista vazia é uma resposta válida).
+  // null/undefined = chave não existe na nuvem ainda (ex: primeiro uso) → mantém o que já tinha localmente.
+  if (hist !== null && hist !== undefined) {
+    cache.historico = hist;
+    localStorage.setItem('historico', JSON.stringify(hist));
+  }
+  if (base !== null && base !== undefined) {
+    cache.leitura_base = base;
+    localStorage.setItem('leitura_base', JSON.stringify(base));
+  }
+  if (key) {
+    cache.api_key = key;
+    localStorage.setItem('api_key', key);
+  }
+
+  if (status) { status.textContent = '☁️ Dados sincronizados'; setTimeout(() => status.style.display = 'none', 2000); }
+
+  carregarConfigUI();
+  verificarAvisos();
+  if (document.getElementById('tela-historico').classList.contains('ativa')) renderHistorico();
+}
+
 // ══════════════════════════════════════
 // CONSTANTES E ESTADO
 // ══════════════════════════════════════
@@ -607,15 +694,22 @@ document.addEventListener('DOMContentLoaded', () => {
   const agora = new Date();
   estado.mesReferencia = MESES[agora.getMonth()] + ' ' + agora.getFullYear();
   document.getElementById('mes-atual-txt').textContent = estado.mesReferencia;
-  if (!localStorage.getItem('leitura_base')) {
-    localStorage.setItem('leitura_base', JSON.stringify(BASE_EXCEL));
-  }
+
+  // 1) Carrega imediatamente do que estiver salvo localmente (rápido, funciona offline)
+  cache.historico = cacheGet('historico', []);
+  cache.leitura_base = cacheGet('leitura_base', null);
+  cache.api_key = cacheGet('api_key', '');
+  if (!cache.leitura_base) { cache.leitura_base = BASE_EXCEL; cacheSet('leitura_base', BASE_EXCEL); }
+
   carregarConfigUI();
   verificarAvisos();
+
+  // 2) Em paralelo, busca a versão mais atual da nuvem (Firebase) e atualiza a tela
+  sincronizarComNuvem();
 });
 
 function carregarConfigUI() {
-  const key = localStorage.getItem('api_key') || '';
+  const key = cacheGet('api_key', '') || '';
   document.getElementById('input-api-key').value = key;
   const box = document.getElementById('api-status-box');
   if (key) {
@@ -625,7 +719,7 @@ function carregarConfigUI() {
     box.className = 'api-status api-falta';
     box.innerHTML = '⚠️ <strong>Chave não configurada.</strong> Sem ela só funciona a digitação manual.';
   }
-  const base = JSON.parse(localStorage.getItem('leitura_base') || '{}');
+  const base = cacheGet('leitura_base', BASE_EXCEL) || {};
   ['ap1','ap2','ap3','ap4'].forEach(k => {
     setMascarado('base-' + k, base[k] != null ? base[k] : BASE_EXCEL[k], 2);
   });
@@ -633,7 +727,7 @@ function carregarConfigUI() {
 }
 
 function verificarAvisos() {
-  const key = localStorage.getItem('api_key') || '';
+  const key = cacheGet('api_key', '') || '';
   document.getElementById('aviso-sem-api').style.display = key ? 'none' : 'block';
 }
 
@@ -699,7 +793,7 @@ function resetFatura() {
 }
 
 async function analisarFatura() {
-  const apiKey = localStorage.getItem('api_key');
+  const apiKey = cacheGet('api_key', '');
   if (!apiKey) { mostrarErro('erro-fatura', '⚠️ Chave de API não configurada. Use a opção ✏️ Digitar ou vá em ⚙️ Config.'); return; }
   if (!estado.fotoBase64) return;
 
@@ -839,7 +933,7 @@ function irParaLeituras() {
 // MEDIDORES — FOTO
 // ══════════════════════════════════════
 function fotoMedidor(n) {
-  const apiKey = localStorage.getItem('api_key');
+  const apiKey = cacheGet('api_key', '');
   if (!apiKey) {
     mostrarErro('erro-leituras', '⚠️ Chave de API não configurada. Use a digitação manual abaixo.');
     return;
@@ -874,7 +968,7 @@ function processarFotoMedidor(input) {
     document.getElementById(loadId).style.display = 'block';
     document.getElementById(okId).style.display = 'none';
 
-    const apiKey = localStorage.getItem('api_key');
+    const apiKey = cacheGet('api_key', '');
     const prompt = `Esta é uma foto do visor de um medidor de energia elétrica digital.
 Leia o número exibido no display com ${casas} casa(s) decimal(is) após a vírgula.
 Retorne APENAS o número, sem texto. Exemplo: ${casas === 1 ? '4569.8' : '4569.79'}
@@ -940,9 +1034,9 @@ function toggleVazio(n) {
 // LEITURA ANTERIOR
 // ══════════════════════════════════════
 function getLeituraAnterior() {
-  const hist = JSON.parse(localStorage.getItem('historico') || '[]');
+  const hist = cacheGet('historico', []);
   if (hist.length > 0) return hist[hist.length - 1].leituraAtual;
-  return JSON.parse(localStorage.getItem('leitura_base') || JSON.stringify(BASE_EXCEL));
+  return cacheGet('leitura_base', BASE_EXCEL);
 }
 
 function preencherAnterior() {
@@ -1058,10 +1152,10 @@ function renderResultados(r) {
 function salvarMes() {
   const r = estado.resultados;
   if (!r) return;
-  let hist = JSON.parse(localStorage.getItem('historico') || '[]');
+  let hist = cacheGet('historico', []);
   hist = hist.filter(h => h.mes !== r.mesReferencia);
   hist.push({ mes:r.mesReferencia, data:new Date().toISOString(), kwh:r.kwh, leituraAtual:r.leituraAtual, valores:r.valores, consServico:r.consServico, numAtivos:r.numAtivos, totalGeral:r.totalGeral });
-  localStorage.setItem('historico', JSON.stringify(hist));
+  cacheSet('historico', hist);
   mostrarToast('✅ Mês salvo com sucesso!');
 }
 
@@ -1084,7 +1178,7 @@ function compartilharWhatsApp() {
 // HISTÓRICO
 // ══════════════════════════════════════
 function renderHistorico() {
-  const orig = JSON.parse(localStorage.getItem('historico') || '[]');
+  const orig = cacheGet('historico', []);
   const hist = orig.slice().reverse();
   const el = document.getElementById('conteudo-historico');
   if (hist.length === 0) {
@@ -1107,7 +1201,7 @@ function renderHistorico() {
 }
 
 function verDetalhe(idx) {
-  const hist = JSON.parse(localStorage.getItem('historico') || '[]');
+  const hist = cacheGet('historico', []);
   const h = hist[idx];
   if (!h) return;
   estado.detalheIdx = idx;
@@ -1142,7 +1236,7 @@ function verDetalhe(idx) {
 // EDITAR / EXCLUIR MÊS (com recálculo em cascata)
 // ══════════════════════════════════════
 function abrirEdicaoMes(idx) {
-  const hist = JSON.parse(localStorage.getItem('historico') || '[]');
+  const hist = cacheGet('historico', []);
   const h = hist[idx];
   if (!h) return;
   estado.editandoIdx = idx;
@@ -1158,7 +1252,7 @@ function abrirEdicaoMes(idx) {
 
 function salvarEdicaoMes() {
   const idx = estado.editandoIdx;
-  let hist = JSON.parse(localStorage.getItem('historico') || '[]');
+  let hist = cacheGet('historico', []);
   const h = hist[idx];
   if (!h) return;
 
@@ -1189,7 +1283,7 @@ function salvarEdicaoMes() {
   h.kwh = kwh;
   h.leituraAtual = novaLeitura;
   hist[idx] = h;
-  localStorage.setItem('historico', JSON.stringify(hist));
+  cacheSet('historico', hist);
 
   recalcularHistoricoDesde(idx);
 
@@ -1198,13 +1292,13 @@ function salvarEdicaoMes() {
 }
 
 function excluirMes(idx) {
-  let hist = JSON.parse(localStorage.getItem('historico') || '[]');
+  let hist = cacheGet('historico', []);
   const h = hist[idx];
   if (!h) return;
   if (!confirm('Excluir o mês de ' + h.mes + '?\n\nOs meses seguintes (se houver) serão recalculados automaticamente. Esta ação não pode ser desfeita.')) return;
 
   hist.splice(idx, 1);
-  localStorage.setItem('historico', JSON.stringify(hist));
+  cacheSet('historico', hist);
 
   if (idx < hist.length) recalcularHistoricoDesde(idx);
 
@@ -1214,9 +1308,9 @@ function excluirMes(idx) {
 
 // Recalcula consumos/valores de um mês em diante, encadeando a leitura anterior
 function recalcularHistoricoDesde(idx) {
-  let hist = JSON.parse(localStorage.getItem('historico') || '[]');
+  let hist = cacheGet('historico', []);
   let anterior = idx === 0
-    ? JSON.parse(localStorage.getItem('leitura_base') || JSON.stringify(BASE_EXCEL))
+    ? cacheGet('leitura_base', BASE_EXCEL)
     : hist[idx-1].leituraAtual;
 
   for (let i = idx; i < hist.length; i++) {
@@ -1257,7 +1351,7 @@ function recalcularHistoricoDesde(idx) {
     anterior = lAtual;
   }
 
-  localStorage.setItem('historico', JSON.stringify(hist));
+  cacheSet('historico', hist);
 }
 
 // ══════════════════════════════════════
@@ -1266,7 +1360,7 @@ function recalcularHistoricoDesde(idx) {
 function salvarApiKey() {
   const key = document.getElementById('input-api-key').value.trim();
   if (!key || !key.startsWith('sk-')) { alert('Chave inválida. Deve começar com "sk-"'); return; }
-  localStorage.setItem('api_key', key);
+  cacheSet('api_key', key);
   mostrarToast('✅ Chave salva!');
   carregarConfigUI();
   verificarAvisos();
@@ -1284,17 +1378,23 @@ function salvarBase() {
   if (isNaN(s)) ok = false;
   else vals.servico = parseFloat(s.toFixed(1));
   if (!ok) { alert('Preencha todas as leituras.'); return; }
-  localStorage.setItem('leitura_base', JSON.stringify(vals));
+  cacheSet('leitura_base', vals);
 
-  const hist = JSON.parse(localStorage.getItem('historico') || '[]');
+  const hist = cacheGet('historico', []);
   if (hist.length > 0) recalcularHistoricoDesde(0);
 
   mostrarToast('✅ Leituras de referência salvas!');
 }
 
 function confirmarApagar() {
-  if (confirm('Apagar TODOS os dados do app? Não tem como desfazer.')) {
+  if (confirm('Apagar TODOS os dados do app (inclusive da nuvem)? Não tem como desfazer.')) {
     localStorage.clear();
+    cache.historico = [];
+    cache.leitura_base = null;
+    cache.api_key = '';
+    fbSet('historico', null);
+    fbSet('leitura_base', null);
+    fbSet('api_key', null);
     mostrarToast('Dados apagados');
     setTimeout(() => location.reload(), 1000);
   }
