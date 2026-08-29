@@ -637,6 +637,18 @@ function cacheSet(key, valor) {
   fbSet(key, valor); // sincroniza com a nuvem em segundo plano
 }
 
+// Busca a versão mais recente do histórico direto da nuvem antes de qualquer
+// alteração (salvar/editar/excluir mês). Isso evita que duas pessoas usando o
+// app em celulares diferentes apaguem uma a alteração da outra: sem isso, cada
+// uma partia do histórico que tinha carregado no celular dela (podendo estar
+// desatualizado) e, ao salvar, sobrescrevia TODO o histórico da nuvem — apagando
+// qualquer mês que a outra pessoa tivesse acabado de adicionar.
+// Se estiver offline, cai de volta pro que tiver salvo localmente.
+async function historicoFresco() {
+  const remoto = await fbGet('historico');
+  return (remoto !== null && remoto !== undefined) ? remoto : cacheGet('historico', []);
+}
+
 async function sincronizarComNuvem() {
   const status = document.getElementById('sync-status');
   if (status) { status.style.display = 'block'; status.textContent = '☁️ Sincronizando com a nuvem...'; }
@@ -1149,10 +1161,10 @@ function renderResultados(r) {
 // ══════════════════════════════════════
 // SALVAR
 // ══════════════════════════════════════
-function salvarMes() {
+async function salvarMes() {
   const r = estado.resultados;
   if (!r) return;
-  let hist = cacheGet('historico', []);
+  let hist = await historicoFresco();
   hist = hist.filter(h => h.mes !== r.mesReferencia);
   hist.push({ mes:r.mesReferencia, data:new Date().toISOString(), kwh:r.kwh, leituraAtual:r.leituraAtual, valores:r.valores, consServico:r.consServico, numAtivos:r.numAtivos, totalGeral:r.totalGeral });
   cacheSet('historico', hist);
@@ -1165,12 +1177,12 @@ function salvarMes() {
 function compartilharWhatsApp() {
   const r = estado.resultados;
   if (!r) return;
-  let msg = `⚡ *Energia — ${r.mesReferencia}*\n📊 Tarifa: R$ ${fmtK(r.kwh)}/kWh\n\n`;
+  let msg = `⚡ *Energia — ${r.mesReferencia}*\n💲 Tarifa: R$ ${fmtK(r.kwh)}/kWh\n\n`;
   APTOS.forEach(n => {
     const v = r.valores['ap'+n];
-    msg += v.vago ? `🏠 *Apto ${n}:* Vago\n` : `🏠 *Apto ${n}:* R$ ${fmt(v.total)} (${v.consumo.toFixed(2)} kWh)\n`;
+    msg += v.vago ? `🔹 *Apto ${n}:* Vago\n` : `🔹 *Apto ${n}:* R$ ${fmt(v.total)} (${v.consumo.toFixed(2)} kWh)\n`;
   });
-  msg += `\n🧺 Área serviço: ${r.consServico.toFixed(1)} kWh ÷ ${r.numAtivos} aptos\n\n💰 *Total: R$ ${fmt(r.totalGeral)}*`;
+  msg += `\n🔧 Área serviço: ${r.consServico.toFixed(1)} kWh ÷ ${r.numAtivos} aptos\n\n💰 *Total: R$ ${fmt(r.totalGeral)}*`;
   window.open('https://wa.me/?text=' + encodeURIComponent(msg), '_blank');
 }
 
@@ -1250,9 +1262,9 @@ function abrirEdicaoMes(idx) {
   irPara('tela-editar-mes');
 }
 
-function salvarEdicaoMes() {
+async function salvarEdicaoMes() {
   const idx = estado.editandoIdx;
-  let hist = cacheGet('historico', []);
+  let hist = await historicoFresco();
   const h = hist[idx];
   if (!h) return;
 
@@ -1283,32 +1295,34 @@ function salvarEdicaoMes() {
   h.kwh = kwh;
   h.leituraAtual = novaLeitura;
   hist[idx] = h;
-  cacheSet('historico', hist);
 
-  recalcularHistoricoDesde(idx);
+  recalcularHistoricoDesde(idx, hist);
 
   mostrarToast('✅ Mês corrigido com sucesso!');
   verDetalhe(idx);
 }
 
-function excluirMes(idx) {
-  let hist = cacheGet('historico', []);
+async function excluirMes(idx) {
+  let hist = await historicoFresco();
   const h = hist[idx];
   if (!h) return;
   if (!confirm('Excluir o mês de ' + h.mes + '?\n\nOs meses seguintes (se houver) serão recalculados automaticamente. Esta ação não pode ser desfeita.')) return;
 
   hist.splice(idx, 1);
-  cacheSet('historico', hist);
 
-  if (idx < hist.length) recalcularHistoricoDesde(idx);
+  if (idx < hist.length) recalcularHistoricoDesde(idx, hist);
+  else cacheSet('historico', hist);
 
   mostrarToast('🗑️ Mês excluído');
   irPara('tela-historico');
 }
 
-// Recalcula consumos/valores de um mês em diante, encadeando a leitura anterior
-function recalcularHistoricoDesde(idx) {
-  let hist = cacheGet('historico', []);
+// Recalcula consumos/valores de um mês em diante, encadeando a leitura anterior.
+// Recebe o histórico já atualizado (buscado fresco da nuvem por quem chamou) em
+// vez de ler de novo do cache local, pra não voltar a introduzir a mesma corrida
+// que causava a sobrescrita entre dois celulares.
+function recalcularHistoricoDesde(idx, hist) {
+  hist = hist || cacheGet('historico', []);
   let anterior = idx === 0
     ? cacheGet('leitura_base', BASE_EXCEL)
     : hist[idx-1].leituraAtual;
